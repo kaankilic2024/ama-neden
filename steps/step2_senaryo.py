@@ -365,6 +365,65 @@ def _prompt_temizle(prompt: str) -> str:
     return prompt
 
 
+# ------------------------------------------------------------------ uzunluk
+# Tahmini sure hedefin bu oranindan kisaysa yapay zekadan bir kez daha,
+# daha uzun bir senaryo istenir. (45 sn hedefte ~36 sn alti)
+KISA_ESIK = 0.8
+
+
+def _ham_kelime(senaryo: Dict[str, Any]) -> int:
+    """Ham senaryodaki toplam anlatim kelimesi (bozuk veriye karsi guvenli)."""
+    sahneler = senaryo.get("sahneler") if isinstance(senaryo, dict) else None
+    if not isinstance(sahneler, list):
+        return 0
+    return sum(
+        len(str(s.get("anlatim", "")).split())
+        for s in sahneler if isinstance(s, dict)
+    )
+
+
+def _kisaysa_uzat(senaryo: Dict[str, Any], sistem: str, istek: str,
+                  profil: Dict[str, Any]) -> Dict[str, Any]:
+    """Senaryo hedef sureden belirgin kisaysa bir kez daha uzununu ister.
+
+    Ikinci deneme basarisiz olursa veya daha uzun degilse ilk senaryo
+    aynen kullanilir; yani bu adim hicbir zaman videoyu engellemez.
+    """
+    if config.MOCK:
+        return senaryo
+
+    hedef_sn = profil["hedef_saniye"]
+    hedef_kelime = round(hedef_sn * config.KELIME_HIZI)
+    kelime = _ham_kelime(senaryo)
+    if kelime >= hedef_kelime * KISA_ESIK:
+        return senaryo
+
+    logger.uyari(
+        f"Senaryo kisa kaldi: {kelime} kelime (~{kelime / config.KELIME_HIZI:.0f} sn), "
+        f"hedef ~{hedef_kelime} kelime ({hedef_sn} sn). Daha uzunu isteniyor..."
+    )
+    ek = (
+        f"\n\nONEMLI: Bu video yaklasik {hedef_sn} saniye surmeli. "
+        f"Tum sahnelerin anlatim metinleri TOPLAMDA en az "
+        f"{round(hedef_kelime * 0.9)}, en fazla {round(hedef_kelime * 1.15)} "
+        "kelime olmali. Sahne sayisi ve diger tum kurallar aynen gecerli; "
+        "sadece anlatimi biraz daha zengin yaz."
+    )
+    try:
+        yeni = ai.sor(sistem, istek + ek, sicaklik=0.85, mock_cevap=MOCK_SENARYO)
+    except Exception as e:                          # noqa: BLE001
+        logger.uyari(f"Uzun senaryo alinamadi ({e}). Ilk senaryo kullaniliyor.")
+        return senaryo
+
+    yeni_kelime = _ham_kelime(yeni)
+    if yeni.get("sahneler") and yeni.get("baslik") and yeni_kelime > kelime:
+        logger.ok(f"Daha uzun senaryo alindi: {kelime} -> {yeni_kelime} kelime")
+        return yeni
+
+    logger.uyari("Yeni senaryo daha uzun degil. Ilk senaryo kullaniliyor.")
+    return senaryo
+
+
 # ------------------------------------------------------------------ ana fonksiyon
 def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
     video_tipi = fikir["video_tipi"]
@@ -390,6 +449,7 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     senaryo = ai.sor(sistem, istek, sicaklik=0.85, mock_cevap=MOCK_SENARYO)
+    senaryo = _kisaysa_uzat(senaryo, sistem, istek, profil)
 
     # --- yapisal dogrulama
     if not senaryo.get("sahneler"):

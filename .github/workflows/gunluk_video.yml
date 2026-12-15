@@ -1,10 +1,11 @@
 name: Ama Neden? - Günlük Video
 
 on:
-  # Her gün Türkiye saatiyle 14:00 (UTC 11:00)
+  # Her gün Türkiye saatiyle ~14:23 (UTC 11:23)
+  # Tam saat (:00) seçilmedi: GitHub en çok tam saatlerde geciktiriyor.
   # Not: diğer kanallardan farklı saat (çocuk 08:00, tarih 11:00)
   schedule:
-    - cron: "0 11 * * *"
+    - cron: "23 11 * * *"
 
   # Elle de çalıştırabilirsin (Actions sekmesi > Run workflow)
   workflow_dispatch:
@@ -39,10 +40,10 @@ jobs:
 
     steps:
       - name: Depoyu al
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Python kur
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -118,7 +119,7 @@ jobs:
 
       - name: Senaryoları sakla
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: senaryolar-${{ github.run_number }}
           path: |
@@ -129,7 +130,7 @@ jobs:
 
       - name: Videoları sakla
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: videolar-${{ github.run_number }}
           path: output/*/video.mp4

@@ -10,6 +10,7 @@ Kullanim ornekleri:
 """
 import argparse
 import json
+import os
 import re
 import sys
 import traceback
@@ -281,6 +282,30 @@ def efektleri_dinlet() -> None:
     )
 
 
+def _actions_uyarisi(baslik: str, mesaj: str) -> None:
+    """GitHub Actions'ta calisiyorsa calisma ozetinde sari uyari gosterir.
+
+    Bilgisayarda calisirken hicbir sey yapmaz.
+    """
+    if os.getenv("GITHUB_ACTIONS") != "true":
+        return
+    mesaj = mesaj.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::warning title={baslik}::{mesaj}", flush=True)
+
+
+def _yuklenmeyenler(projeler: list, dosya_adi: str) -> list:
+    """YouTube'a yuklenemeyen (youtube_id kaydi olmayan) projeleri bulur."""
+    eksik = []
+    for yol in projeler:
+        try:
+            veri = json.loads((yol / dosya_adi).read_text(encoding="utf-8"))
+        except Exception:                             # noqa: BLE001
+            veri = {}
+        if not veri.get("youtube_id"):
+            eksik.append(yol.name)
+    return eksik
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="YouTube cocuk videosu otomasyonu")
     p.add_argument("--tip", choices=["shorts", "uzun"], help="Uretilecek video tipi")
@@ -435,6 +460,23 @@ def main() -> int:
         logger.hata(f"Basarisiz: {len(basarisiz)}")
         for tip, hata in basarisiz:
             print(f"   → {tip}: {hata}")
+
+    # Eksikleri GitHub'da gorunur yap (islemin sonucunu degistirmez)
+    if basarisiz:
+        _actions_uyarisi(
+            "Eksik video",
+            f"{len(gorevler)} videodan {len(basarisiz)} tanesi uretilemedi: "
+            + " | ".join(h[:150] for _, h in basarisiz),
+        )
+    if args.yukle_otomatik and not args.senaryo_only:
+        yuklenmeyen = _yuklenmeyenler(basarili, "senaryo.json")
+        if yuklenmeyen:
+            logger.uyari(f"YouTube'a yuklenemeyen: {len(yuklenmeyen)}")
+            _actions_uyarisi(
+                "Yuklenemeyen video",
+                f"{len(yuklenmeyen)} video uretildi ama YouTube'a yuklenemedi: "
+                + ", ".join(yuklenmeyen),
+            )
 
     # Kismi basari hata sayilmaz: en az bir video uretildiyse islem basarilidir.
     if basarili:

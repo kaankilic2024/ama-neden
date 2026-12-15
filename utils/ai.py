@@ -63,7 +63,7 @@ def sor(
     sistem: str,
     istek: str,
     sicaklik: float = 0.9,
-    max_deneme: int = 3,
+    max_deneme: int = 8,
     mock_cevap: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     """Gemini'ye sorar ve JSON sozluk dondurur."""
@@ -115,9 +115,32 @@ def sor(
         }
 
     son_hata = None
+
+    def _yedege_gec(model: str, sebep: str, deneme: int) -> None:
+        """Gecici sorunda siradaki yedek modele gecer.
+
+        Hepsi denendiyse giderek uzayan bir sure bekleyip listenin basina doner.
+        """
+        nonlocal model_sirasi
+        model_sirasi += 1
+        if model_sirasi < len(adaylar):
+            logger.uyari(
+                f"'{model}' su an cevap vermiyor ({sebep}). "
+                f"Yedek model '{adaylar[model_sirasi]}' deneniyor..."
+            )
+            time.sleep(5)
+        else:
+            model_sirasi = 0
+            bekle = min(30 * deneme, 180)
+            logger.uyari(
+                f"Tum modeller denendi ({sebep}). {bekle} sn beklenip "
+                f"'{adaylar[0]}' ile tekrar denenecek..."
+            )
+            time.sleep(bekle)
+
     for deneme in range(1, max_deneme + 1):
+        model = adaylar[model_sirasi]
         try:
-            model = adaylar[model_sirasi]
             url = config.GEMINI_URL.format(model=model)
             cevap = requests.post(url, json=govde, headers=basliklar, timeout=120)
 
@@ -144,16 +167,26 @@ def sor(
                 time.sleep(bekle)
                 continue
 
+            # 500/502/503/504 -> model gecici olarak yogun/erisilemez.
+            if cevap.status_code in (500, 502, 503, 504):
+                son_hata = AIHatasi(
+                    f"HTTP {cevap.status_code} ({model}): {cevap.text[:300]}"
+                )
+                if deneme == max_deneme:
+                    break
+                _yedege_gec(model, f"HTTP {cevap.status_code}", deneme)
+                continue
+
             if cevap.status_code != 200:
                 raise AIHatasi(f"HTTP {cevap.status_code}: {cevap.text[:300]}")
 
             veri = cevap.json()
-            adaylar = veri.get("candidates", [])
-            if not adaylar:
+            cevap_adaylari = veri.get("candidates", [])
+            if not cevap_adaylari:
                 sebep = veri.get("promptFeedback", {})
                 raise AIHatasi(f"Model bos cevap dondu. Detay: {sebep}")
 
-            aday = adaylar[0]
+            aday = cevap_adaylari[0]
             parcalar = aday.get("content", {}).get("parts", [])
             metin = "".join(p.get("text", "") for p in parcalar)
 
@@ -172,10 +205,19 @@ def sor(
             _aktif_model = model          # bu model calisti, aklimizda tutalim
             return _json_ayikla(metin)
 
+        except (requests.exceptions.Timeout,
+                requests.exceptions.ConnectionError) as e:
+            # Zaman asimi / baglanti kopmasi -> ayni modeli beklemek yerine
+            # yedek modele gec.
+            son_hata = e
+            logger.uyari(f"Deneme {deneme}/{max_deneme} basarisiz ({model}): {e}")
+            if deneme < max_deneme:
+                _yedege_gec(model, "zaman asimi/baglanti", deneme)
+
         except Exception as e:          # noqa: BLE001
             son_hata = e
             logger.uyari(f"Deneme {deneme}/{max_deneme} basarisiz: {e}")
             if deneme < max_deneme:
-                time.sleep(3 * deneme)
+                time.sleep(min(10 * deneme, 60))
 
     raise AIHatasi(f"AI cagrisi {max_deneme} denemede basarisiz oldu: {son_hata}")
