@@ -41,6 +41,8 @@ DOGRULUK KURALLARI:
 - Emin olmadigin hicbir sey yazma. Supheliysen o fikri hic onerme.
 - Komplo teorisi, kanitlanmamis iddia, "gizlenen gercek" turu icerik URETME.
 - Tibbi tavsiye, saglik iddiasi, yatirim onerisi YASAK.
+- Cok yaygin anlatilan bir efsane / sehir efsanesi konu OLABILIR; o zaman
+  "efsane_mi": true yaz. Efsaneyi gercekmis gibi sunma.
 
 KACINILACAK KONULAR:
 - Guncel siyaset, dini tartisma, etnik konular
@@ -55,6 +57,7 @@ Cevabini SADECE su JSON formatinda ver, baska hicbir sey yazma:
   "mesaj": "Izleyicinin ogrenecegi ana bilgi, tek cumle",
   "neden_ilgi_ceker": "Neden merak uyandirir, tek cumle",
   "guven_seviyesi": "yuksek / orta -- bu bilginin ne kadar yaygin kabul gordugu",
+  "efsane_mi": false,
   "anahtar_kelimeler": ["5", "adet", "turkce", "anahtar", "kelime"]
 }}"""
 

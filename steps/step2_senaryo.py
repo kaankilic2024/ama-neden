@@ -114,15 +114,27 @@ GORSEL KURALLARI (Ingilizce yaz):
 - Stil, isik, cekim acisi YAZMA. Arama motoru bunlari anlamaz.
 - Ardisik sahnelerde FARKLI nesneler/mekanlar iste; ayni terimi tekrarlama.
 
+EFSANE VE RIVAYETLER:
+- Konu yaygin anlatilan ama dogrulugu tartismali bir hikaye / efsane ise
+  ANLATABILIRSIN, ama gercekmis gibi sunma.
+- Anlatimda "anlatilan hikayeye gore", "rivayete gore" gibi ifadeler kullan.
+- Kapanistan once tek cumleyle bunun bir efsane oldugunu ve gercegin farkli
+  olabilecegini soyle. Ornek: "Ama tarihciler bu hikayenin bir efsane oldugunu dusunuyor."
+- Boyle bir konuysa JSON'da "efsane_mi": true yaz; degilse false.
+
 BASLIK KURALLARI (cok onemli -- tiklanmayi bu belirliyor):
 - Merak boslugu yarat: konuyu belli et ama cevabi verme.
-    YANLIS: "Ucaklar Beyazdir Cunku Isigi Yansitir"   (cevap baslikta, tiklama gerekmez)
-    DOGRU : "Ucaklarin Beyaz Olmasinin Gercek Sebebi"
+    YANLIS: "Uçaklar Beyazdır Çünkü Işığı Yansıtır"   (cevap başlıkta, tıklama gerekmez)
+    DOGRU : "Uçakların Beyaz Olmasının Gerçek Sebebi"
 - Su kaliplar iyi calisir:
-    "... Olmasinin Gercek Sebebi"
-    "Kimse ...  Fark Etmiyor"
-    "... Sandigin Gibi Degil"
-    "Neden ...? Cevap Sasirtici"
+    "... Olmasının Gerçek Sebebi"
+    "Kimse ... Fark Etmiyor"
+    "... Sandığın Gibi Değil"
+    "Neden ...? Cevap Şaşırtıcı"
+- TURKCE KARAKTER ZORUNLU: Bu talimatlar teknik sebeple Turkce karaktersiz
+  yazildi. Sen baslik, aciklama ve anlatimi MUTLAKA dogru Turkce karakterlerle
+  yaz (ç, ğ, ı, İ, ö, ş, ü). "Sasirtici" degil "Şaşırtıcı", "Cok" degil "Çok".
+- Ingilizce kelime veya ifade EKLEME. Kelimeleri yarim birakma.
 - 45-60 karakter arasi tut. Telefonda uzun basliklar kesiliyor.
 - BUYUK HARFLE BAGIRMA, asiri emoji kullanma. En fazla bir emoji.
 - Clickbait yapma: baslikta soyledigin sey videoda gercekten olmali.
@@ -133,6 +145,7 @@ Cevabini SADECE su JSON formatinda ver, baska hicbir sey yazma:
   "aciklama": "YouTube aciklamasi. 3-4 cumle tanitim, sonra bos satir, sonra 5 hashtag.",
   "etiketler": ["10", "adet", "turkce", "youtube", "etiketi"],
   "karakter_sayfasi": "",
+  "efsane_mi": false,
   "sahneler": [
     {{
       "no": 1,
@@ -148,6 +161,7 @@ Konu: {konu}
 Hedef yas: {hedef_yas}
 Ozet: {ozet}
 Ana mesaj: {mesaj}
+Efsane / rivayet mi: {efsane}
 
 FORMAT
 Video tipi: {tip_ad} ({en_boy})
@@ -365,6 +379,89 @@ def _prompt_temizle(prompt: str) -> str:
     return prompt
 
 
+# ------------------------------------------------------------------ efsane
+EFSANE_NOTU = (
+    "ℹ️ Not: Bu videoda anlatılan hikâye yaygın bir rivayettir; "
+    "gerçekte bu şekilde yaşanıp yaşanmadığı kesin değildir."
+)
+EFSANE_CUMLESI = "Ama unutma, bu anlatılan hikâye büyük ihtimalle bir efsane."
+EFSANE_IZLERI = [r"efsane", r"rivayet", r"anlatilan(a| hikaye)", r"soylenti",
+                 r"soylenir", r"anlatilir"]
+
+
+def _evet_mi(deger: Any) -> bool:
+    """true / "true" / "evet" gibi degerleri True kabul eder."""
+    if isinstance(deger, bool):
+        return deger
+    return str(deger).strip().lower() in ("true", "evet", "yes", "1")
+
+
+def _efsane_isle(senaryo: Dict[str, Any], sahneler: List[Dict[str, Any]]) -> None:
+    """Efsane konularda aciklamaya not ekler; anlatimda belirtilmemisse ekler."""
+    aciklama = str(senaryo.get("aciklama", "")).strip()
+    if EFSANE_NOTU not in aciklama:
+        paragraflar = aciklama.split("\n\n", 1)
+        if len(paragraflar) == 2:
+            aciklama = f"{paragraflar[0]}\n\n{EFSANE_NOTU}\n\n{paragraflar[1]}"
+        else:
+            aciklama = f"{aciklama}\n\n{EFSANE_NOTU}".strip()
+        senaryo["aciklama"] = aciklama
+
+    if not sahneler:
+        return
+    tum_metin = " ".join(s["anlatim"] for s in sahneler).lower().translate(_SAPKA)
+    if any(re.search(k, tum_metin) for k in EFSANE_IZLERI):
+        return
+    # Anlatimda hic belirtilmemis: kapanis sahnesinin basina tek cumle ekle
+    son = sahneler[-1]
+    son["anlatim"] = f"{EFSANE_CUMLESI} {son['anlatim']}"
+    logger.uyari("Efsane anlatimda belirtilmemisti; kapanisa uyari cumlesi eklendi.")
+
+
+# ------------------------------------------------------------------ baslik
+BASLIK_SISTEM = """Sen Turkce YouTube basliklari icin bir yazim duzeltmenisin.
+
+GOREVIN: Verilen basligin SADECE yazim ve dilbilgisi hatalarini duzeltmek.
+- Turkce karakterleri dogru kullan: ç, ğ, ı, İ, ö, ş, ü.
+  Ornek: "Sasirtici Hikayesi" -> "Şaşırtıcı Hikâyesi", "Cok" -> "Çok".
+- Yarim kalmis kelimeyi tamamla. Ornek: "Gercek Sebeb" -> "Gerçek Sebebi".
+- Bozuk ek / dilbilgisi hatasi varsa duzelt.
+- Basliga karismis Ingilizce kelime veya ifade varsa cikar.
+- Anlami, kelime secimini ve uzunlugu KORU. Yeni bilgi ekleme, yeniden yazma.
+- Emoji varsa aynen koru.
+- Baslik zaten dogruysa AYNEN geri ver.
+
+Cevabini SADECE su JSON formatinda ver:
+{"baslik": "duzeltilmis baslik"}"""
+
+
+def _baslik_duzelt(baslik: str) -> str:
+    """Basligi yazim hatalarina karsi yapay zekaya kontrol ettirir.
+
+    Her turlu sorunda (hata, bos/garip cevap) orijinal baslik aynen kalir.
+    """
+    if not baslik:
+        return baslik
+    try:
+        cevap = ai.sor(
+            BASLIK_SISTEM, f"Baslik: {baslik}", sicaklik=0.2,
+            max_deneme=3, mock_cevap={"baslik": baslik},
+        )
+        yeni = str(cevap.get("baslik", "")).strip()
+    except Exception as e:                          # noqa: BLE001
+        logger.uyari(f"Baslik kontrolu yapilamadi ({e}); oldugu gibi kaldi.")
+        return baslik
+
+    if (not yeni or "\n" in yeni or len(yeni) > 100
+            or not 0.7 <= len(yeni) / len(baslik) <= 1.35):
+        logger.uyari(f"Baslik duzeltmesi uygun gorulmedi, eski kaldi: '{yeni[:80]}'")
+        return baslik
+
+    if yeni != baslik:
+        logger.ok(f"Baslik duzeltildi: '{baslik}' -> '{yeni}'")
+    return yeni
+
+
 # ------------------------------------------------------------------ uzunluk
 # Tahmini sure hedefin bu oranindan kisaysa yapay zekadan bir kez daha,
 # daha uzun bir senaryo istenir. (45 sn hedefte ~36 sn alti)
@@ -441,6 +538,8 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
         hedef_yas=fikir.get("hedef_yas", "3-8"),
         ozet=fikir["ozet"],
         mesaj=fikir["mesaj"],
+        efsane=("EVET -- bu bir efsane/rivayet, EFSANE kurallarina uy"
+                if _evet_mi(fikir.get("efsane_mi")) else "hayir"),
         tip_ad=profil["ad"],
         en_boy=profil["en_boy"],
         sure=profil["hedef_saniye"],
@@ -532,7 +631,13 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
         temiz_sahneler.append(kayit)
 
     senaryo["sahneler"] = temiz_sahneler
-    senaryo["baslik"] = senaryo["baslik"].strip()[:95]
+    senaryo["baslik"] = _baslik_duzelt(senaryo["baslik"].strip())[:95]
+
+    # Efsane / rivayet konulari: aciklamaya not, anlatimda yoksa uyari cumlesi
+    efsane = _evet_mi(fikir.get("efsane_mi")) or _evet_mi(senaryo.get("efsane_mi"))
+    senaryo["efsane_mi"] = efsane
+    if efsane:
+        _efsane_isle(senaryo, temiz_sahneler)
 
     # Etiketler
     etiketler = senaryo.get("etiketler") or fikir.get("anahtar_kelimeler", [])
