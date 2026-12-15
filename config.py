@@ -129,6 +129,20 @@ VIDEO_TIPLERI = {
     },
 }
 
+# ---------------------------------------------------------------- SERI / YEREL
+# Her calistirmanin 1. videosu bu serinin bir bolumu olur (yerel konu).
+# Baslik sonuna " | Bizde Neden? #12" gibi bolum numarasi eklenir.
+SERI_ADI = "Bizde Neden?"
+SERI_ETIKETI = "#BizdeNeden"
+YEREL_GOREV = (
+    "Konu Turkiye'de gunluk hayatta karsilasilan bir seyin sebebi olsun: "
+    "Turk aliskanliklari, yemek ve icecek kulturu, sehirler, cografya, "
+    "gelenekler. Ornekler: 'Cay neden ince belli bardakta icilir?', "
+    "'Evlere neden terlikle girilir?', 'Istanbul'da neden bu kadar kedi var?'. "
+    "Bugunun alani bu video icin zorunlu degil. Dogruluk kurallari aynen gecerli; "
+    "siyasi, dini veya etnik tartisma konularina girme."
+)
+
 # Gunluk uretim plani: kac tane hangi tipte
 GUNLUK_PLAN = {"shorts": 3, "uzun": 0}
 

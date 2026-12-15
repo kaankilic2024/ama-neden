@@ -9,7 +9,7 @@ import re
 from typing import Any, Dict, List
 
 import config
-from utils import ai, logger
+from utils import ai, icerik_plani, logger
 
 # Cocuk icerigine girmemesi gereken kelime kokleri.
 # Kelime siniri (\b) ile aranir, boylece "kan" kelimesi "kanat" icinde eslesmez
@@ -125,12 +125,10 @@ EFSANE VE RIVAYETLER:
 BASLIK KURALLARI (cok onemli -- tiklanmayi bu belirliyor):
 - Merak boslugu yarat: konuyu belli et ama cevabi verme.
     YANLIS: "Uçaklar Beyazdır Çünkü Işığı Yansıtır"   (cevap başlıkta, tıklama gerekmez)
-    DOGRU : "Uçakların Beyaz Olmasının Gerçek Sebebi"
-- Su kaliplar iyi calisir:
-    "... Olmasının Gerçek Sebebi"
-    "Kimse ... Fark Etmiyor"
-    "... Sandığın Gibi Değil"
-    "Neden ...? Cevap Şaşırtıcı"
+    DOGRU : "Uçakların Hep Beyaz Olması Tesadüf Değil"
+- KALIPLARI CESITLENDIR: Istekte bu video icin onerilen baslik kalibini kullan
+  (konuya hic uymuyorsa baska bir kalip sec).
+- "Gerçek Sebebi" ve "Cevap Şaşırtıcı" son videolarda cok tekrarlandi; KULLANMA.
 - TURKCE KARAKTER ZORUNLU: Bu talimatlar teknik sebeple Turkce karaktersiz
   yazildi. Sen baslik, aciklama ve anlatimi MUTLAKA dogru Turkce karakterlerle
   yaz (ç, ğ, ı, İ, ö, ş, ü). "Sasirtici" degil "Şaşırtıcı", "Cok" degil "Çok".
@@ -169,6 +167,9 @@ Hedef sure: yaklasik {sure} saniye
 Sahne sayisi: TAM OLARAK {sahne_min} ile {sahne_max} arasinda olsun
 Her sahnenin anlatim metni: {kelime_min}-{kelime_max} kelime
 
+BASLIK
+Bu video icin onerilen baslik kalibi: {baslik_kalibi}
+{performans}
 Simdi senaryoyu yaz."""
 
 MOCK_SENARYO = {
@@ -398,14 +399,7 @@ def _evet_mi(deger: Any) -> bool:
 
 def _efsane_isle(senaryo: Dict[str, Any], sahneler: List[Dict[str, Any]]) -> None:
     """Efsane konularda aciklamaya not ekler; anlatimda belirtilmemisse ekler."""
-    aciklama = str(senaryo.get("aciklama", "")).strip()
-    if EFSANE_NOTU not in aciklama:
-        paragraflar = aciklama.split("\n\n", 1)
-        if len(paragraflar) == 2:
-            aciklama = f"{paragraflar[0]}\n\n{EFSANE_NOTU}\n\n{paragraflar[1]}"
-        else:
-            aciklama = f"{aciklama}\n\n{EFSANE_NOTU}".strip()
-        senaryo["aciklama"] = aciklama
+    senaryo["aciklama"] = _paragraf_ekle(senaryo.get("aciklama", ""), EFSANE_NOTU)
 
     if not sahneler:
         return
@@ -416,6 +410,43 @@ def _efsane_isle(senaryo: Dict[str, Any], sahneler: List[Dict[str, Any]]) -> Non
     son = sahneler[-1]
     son["anlatim"] = f"{EFSANE_CUMLESI} {son['anlatim']}"
     logger.uyari("Efsane anlatimda belirtilmemisti; kapanisa uyari cumlesi eklendi.")
+
+
+# ------------------------------------------------------------------ seri
+def _paragraf_ekle(aciklama: str, metin: str) -> str:
+    """Metni aciklamanin ilk paragrafindan sonra (hashtaglerden once) ekler."""
+    aciklama = str(aciklama or "").strip()
+    if metin in aciklama:
+        return aciklama
+    paragraflar = aciklama.split("\n\n", 1)
+    if len(paragraflar) == 2:
+        return f"{paragraflar[0]}\n\n{metin}\n\n{paragraflar[1]}"
+    return f"{aciklama}\n\n{metin}".strip()
+
+
+def _seri_isle(senaryo: Dict[str, Any], seri: str, seri_no: int) -> None:
+    """Seri bolumu: baslik sonuna bolum no, aciklamaya not, etiketlere seri adi."""
+    ek = f" | {seri} #{seri_no}"
+    baslik = senaryo["baslik"]
+    if ek not in baslik:
+        baslik = baslik[:max(20, 100 - len(ek))].rstrip(" |-:")
+        senaryo["baslik"] = baslik + ek
+    senaryo["aciklama"] = _paragraf_ekle(
+        senaryo.get("aciklama", ""),
+        f"📺 {seri} serisinin {seri_no}. bölümü. {config.SERI_ETIKETI}",
+    )
+    etiket = seri.rstrip("?").strip()
+    etiketler = [e for e in senaryo.get("etiketler", []) if e != etiket]
+    senaryo["etiketler"] = ([etiket] + etiketler)[:15]
+
+
+def _baslik_performansi() -> str:
+    """Kanal verisi varsa baslik yazarken ders cikarmak icin kisa not."""
+    metin = icerik_plani.performans_metni()
+    if not metin:
+        return ""
+    return ("Asagidaki gercek verilerde cok izlenen basliklarin yapisindan "
+            "ders cikar (aynisini kopyalama):\n" + metin + "\n")
 
 
 # ------------------------------------------------------------------ baslik
@@ -545,6 +576,8 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
         sure=profil["hedef_saniye"],
         sahne_min=s_min, sahne_max=s_max,
         kelime_min=k_min, kelime_max=k_max,
+        baslik_kalibi=icerik_plani.baslik_kalibi(),
+        performans=_baslik_performansi(),
     )
 
     senaryo = ai.sor(sistem, istek, sicaklik=0.85, mock_cevap=MOCK_SENARYO)
@@ -642,6 +675,10 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
     # Etiketler
     etiketler = senaryo.get("etiketler") or fikir.get("anahtar_kelimeler", [])
     senaryo["etiketler"] = [str(e).strip() for e in etiketler][:15]
+
+    # Seri bolumu ise baslik / aciklama / etiket
+    if fikir.get("seri") and fikir.get("seri_no"):
+        _seri_isle(senaryo, str(fikir["seri"]), int(fikir["seri_no"]))
 
     # Meta bilgiler
     senaryo["video_tipi"] = video_tipi

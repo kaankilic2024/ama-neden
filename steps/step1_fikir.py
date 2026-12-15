@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any, Dict, List
 
 import config
-from utils import ai, logger
+from utils import ai, icerik_plani, logger
 
 SISTEM = """Sen bir YouTube merak kanalinin icerik yoneticisisin.
 
@@ -68,6 +68,7 @@ Bu videoda su tur one cikacak: {secilen_tur}
 BUGUNUN ALANI: {tema_ad}
 Bu alandan bir soru bul: {tema_aciklama}
 
+{ek}
 Daha once kullanilmis konular (bunlara benzeme):
 {gecmis}
 
@@ -128,6 +129,13 @@ def fikir_uret(video_tipi: str) -> Dict[str, Any]:
 
     profil = config.VIDEO_TIPLERI[video_tipi]
     secilen_tur = random.choice(profil["konu_tipleri"])
+
+    # Bu videonun gorevi (yerel+seri / takvim / serbest) ve kanal performansi
+    gorev = icerik_plani.siradaki_gorev()
+    ek_bolumler = [icerik_plani.performans_metni(), icerik_plani.gorev_metni(gorev)]
+    ek = "\n\n".join(b for b in ek_bolumler if b)
+    ek = f"{ek}\n" if ek else ""
+    logger.bilgi(f"Bu videonun gorevi: {gorev}")
     tema_ad, tema_aciklama = gunun_temasi()
 
     logger.bilgi(
@@ -146,6 +154,7 @@ def fikir_uret(video_tipi: str) -> Dict[str, Any]:
         secilen_tur=secilen_tur,
         tema_ad=tema_ad,
         tema_aciklama=tema_aciklama,
+        ek=ek,
         gecmis=_gecmis_metni(),
     )
 
@@ -161,7 +170,15 @@ def fikir_uret(video_tipi: str) -> Dict[str, Any]:
     fikir["tema"] = tema_ad
     fikir["tarih"] = datetime.now().isoformat(timespec="seconds")
 
-    _gecmis_yaz({"konu": fikir["konu"], "tarih": fikir["tarih"], "tip": video_tipi})
+    fikir["gorev"] = gorev
+    kayit = {"konu": fikir["konu"], "tarih": fikir["tarih"], "tip": video_tipi}
+    if gorev == "yerel":
+        fikir["seri"] = config.SERI_ADI
+        fikir["seri_no"] = icerik_plani.sonraki_seri_no(_gecmis_oku())
+        kayit.update(seri=fikir["seri"], seri_no=fikir["seri_no"])
+        logger.bilgi(f"Seri bolumu: {fikir['seri']} #{fikir['seri_no']}")
+
+    _gecmis_yaz(kayit)
 
     logger.ok(f"Fikir hazir: {fikir['konu']}")
     return fikir
