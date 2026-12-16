@@ -1,20 +1,5 @@
 [
   {
-    "konu": "Blackberry akıllı telefon pazarının zirvesindeyken neden birden yok oldu?",
-    "tarih": "2026-09-25T15:45:00",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Yahoo neden Google'ı satın almayarak tarihinin en büyük hatasını yaptı?",
-    "tarih": "2026-09-25T15:45:37",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Kendi sesimizi kayıttan dinlediğimizde neden garip ve yabancı gelir?",
-    "tarih": "2026-09-26T14:51:47",
-    "tip": "shorts"
-  },
-  {
     "konu": "Neden karanlık bir odadan aniden güneşe çıkınca hapşırırız?",
     "tarih": "2026-09-26T14:52:24",
     "tip": "shorts"
@@ -997,6 +982,23 @@
   {
     "konu": "Sivrisinekler neden bazı insanları daha çok ısırır?",
     "tarih": "2026-12-15T08:40:03",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Türkiye'de Neden Çay İnce Belli Bardakta İçilir?",
+    "tarih": "2026-12-16T20:22:22",
+    "tip": "shorts",
+    "seri": "Bizde Neden?",
+    "seri_no": 1
+  },
+  {
+    "konu": "Kutup bölgelerinde kışın Güneş neden aylarca hiç doğmaz?",
+    "tarih": "2026-12-16T20:29:51",
+    "tip": "shorts"
+  },
+  {
+    "konu": "İzlanda'da neden hiç sivrisinek bulunmaz?",
+    "tarih": "2026-12-16T20:37:32",
     "tip": "shorts"
   }
 ]
