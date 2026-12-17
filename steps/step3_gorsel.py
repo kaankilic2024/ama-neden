@@ -28,6 +28,11 @@ class GorselHatasi(Exception):
     pass
 
 
+# Yapay zeka gorsel servisi bu calistirmada tamamen cevap vermediyse True olur;
+# kalan sahneler bosuna beklemeden dogrudan Pexels'ten alinir.
+_ai_gorsel_kapali = False
+
+
 def _pexels_indir(sahne, hedef: Path, dikey: bool, kullanilanlar: set) -> str:
     """Pexels'ten fotograf indirir. Fotografci adini dondurur."""
     from utils import pexels_kaynak
@@ -205,10 +210,15 @@ def _tek_gorsel(sahne, sonek, alan, gorsel_dir, genislik, yukseklik,
     if yeniden:
         sahne["_tazeleme"] = tazele
 
-    pexels_modu = config.GORSEL_KAYNAGI == "pexels"
+    global _ai_gorsel_kapali
+    pexels_var = bool(config.PEXELS_ANAHTARI)
+    asil_pexels = config.GORSEL_KAYNAGI == "pexels"
+    pexels_modu = asil_pexels or (_ai_gorsel_kapali and pexels_var)
     if not pexels_modu:
         url = _url_olustur(sahne[alan], genislik, yukseklik, sahne_seed)
 
+    tamam = False
+    son_hata = None
     for deneme in range(1, config.GORSEL_DENEME + 1):
         try:
             basla = time.time()
@@ -225,15 +235,38 @@ def _tek_gorsel(sahne, sonek, alan, gorsel_dir, genislik, yukseklik,
             logger.ok(f"  {etiket}: hazir ({kb} KB, {sure:.0f} sn{ek})")
             yollar.append(hedef)
             sahne["gorsel" + sonek] = hedef.name
+            tamam = True
             break
         except Exception as e:                      # noqa: BLE001
+            son_hata = e
             if deneme < config.GORSEL_DENEME:
                 logger.uyari(f"  {etiket}: deneme {deneme} basarisiz ({e})")
                 time.sleep(config.GORSEL_BEKLEME * deneme * 2)
-            else:
-                logger.hata(f"  {etiket}: URETILEMEDI - {e}")
-                # 2. poz uretilemezse video yine calisir, sadece hareketsiz olur
-                if not sonek:
-                    basarisiz.append(no)
+
+    # Yapay zeka gorseli hic alinamadiysa Pexels'i yedek olarak dene
+    if not tamam and not pexels_modu and pexels_var:
+        if not _ai_gorsel_kapali:
+            logger.uyari("Yapay zeka gorsel servisi cevap vermiyor; "
+                         "bu calistirmada Pexels fotograflarina geciliyor.")
+        _ai_gorsel_kapali = True
+        for deneme in range(1, 4):
+            try:
+                fotografci = _pexels_indir(sahne, hedef, yukseklik > genislik,
+                                           kullanilanlar)
+                kb = hedef.stat().st_size // 1024
+                logger.ok(f"  {etiket}: Pexels yedegi hazir ({kb} KB, {fotografci})")
+                yollar.append(hedef)
+                sahne["gorsel" + sonek] = hedef.name
+                tamam = True
+                break
+            except Exception as e:                  # noqa: BLE001
+                son_hata = e
+                time.sleep(config.GORSEL_BEKLEME * deneme)
+
+    if not tamam:
+        logger.hata(f"  {etiket}: URETILEMEDI - {son_hata}")
+        # 2. poz uretilemezse video yine calisir, sadece hareketsiz olur
+        if not sonek:
+            basarisiz.append(no)
 
     time.sleep(config.GORSEL_BEKLEME)
