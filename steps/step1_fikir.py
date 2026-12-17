@@ -137,7 +137,8 @@ def gecmisten_sil(kayit: Dict[str, Any]) -> bool:
 
 # ------------------------------------------------------------------ tekrar kontrolu
 # Yeni konu, gecmisteki bir konuya bu orandan fazla benziyorsa yenisi istenir.
-# Oran: ortak kelime kokleri / kisa olan konunun kok sayisi (en az 2 ortak kok).
+# Oran: ortak kelime kokleri / kisa olan konunun kok sayisi (en az 2 ortak kok;
+# tek kelimelik konularda 1).
 BENZERLIK_ESIGI = 0.6
 _ASCII = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛI", "cgiosuaiuCGIOSUAIUI")
 # Konunun ne oldugunu belirlemeyen dolgu kelimeler
@@ -145,7 +146,8 @@ _DOLGU = set(
     "neden nasil niye ne icin bir ve ile veya mi mu bu su olan olarak gibi "
     "kadar daha cok en hic ki aslinda gercek gercekte sebebi her zaman "
     "tarihteki tarihte ilk resmi icadi icat var vardir yok yoktur olur "
-    "amaci amac kullanim kullanimi koken kokeni hikaye hikayesi dogusu".split()
+    "amaci amac kullanim kullanimi koken kokeni hikaye hikayesi dogusu "
+    "patent patenti patentinin alinmasi edilmesi edildi yapilmasi sayesinde".split()
 )
 
 
@@ -166,7 +168,8 @@ def en_benzer(konu: str, konular: List[str]) -> tuple:
         if not b:
             continue
         ortak = a & b
-        if len(ortak) < 2:
+        # En az 2 ortak kok (tek kelimelik konularda 1 yeter)
+        if len(ortak) < min(2, len(a), len(b)):
             continue
         oran = len(ortak) / min(len(a), len(b))
         if oran > en_iyi:
