@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Depoyu al
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0       # kayit adiminda guvenli "pull --rebase" icin tam gecmis
 
       - name: Python kur
         uses: actions/setup-python@v6
@@ -112,7 +114,19 @@ jobs:
             git config user.email "actions@github.com"
             git add data/fikir_gecmisi.json
             git commit -m "Fikir geçmişi güncellendi [skip ci]"
-            git push
+            # Calisma sirasinda depoya baska bir degisiklik gelmis olabilir:
+            # once son hali cek, sonra gonder. 3 kez dener.
+            for i in 1 2 3; do
+              if git pull --rebase -q origin main && git push; then
+                echo "Fikir gecmisi kaydedildi."
+                exit 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              echo "Gonderilemedi, $((i*10)) sn sonra tekrar denenecek ($i/3)..."
+              sleep $((i*10))
+            done
+            echo "::error title=Fikir gecmisi kaydedilemedi::Gecmis dosyasi depoya yazilamadi. Seri numarasi tekrar edebilir, konular tekrar secilebilir; kontrol et."
+            exit 1
           fi
 
       - name: Senaryoları sakla
