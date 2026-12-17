@@ -412,6 +412,53 @@ def _efsane_isle(senaryo: Dict[str, Any], sahneler: List[Dict[str, Any]]) -> Non
     logger.uyari("Efsane anlatimda belirtilmemisti; kapanisa uyari cumlesi eklendi.")
 
 
+# ------------------------------------------------------------------ efsane kontrolu
+EFSANE_KONTROL_SISTEM = """Sen titiz bir tarih ve bilim dogrulayicisisin.
+
+Sana kisa bir video senaryosu verilecek. TEK GOREVIN su soruyu cevaplamak:
+Bu videonun ANA iddiasi ya da anlattigi hikaye, uzmanlarca (tarihciler,
+bilim insanlari) yaygin bir EFSANE, sehir efsanesi veya dogrulugu ciddi
+sekilde tartismali bir rivayet olarak mi kabul ediliyor?
+
+- Sadece videonun ana fikrine bak; kucuk detaylara takilma.
+- Ornek efsaneler: patates cipsinin George Crum hikayesi, Vikinglerin
+  boynuzlu migferi, eski yataklarin olum korkusu yuzunden kisa olmasi.
+- Iyi bilinen ve kanitli bir bilgiyse false de.
+- Emin degilsen false de.
+
+Cevabini SADECE su JSON formatinda ver:
+{"efsane_mi": false, "sebep": "tek cumlelik gerekce"}"""
+
+
+def _efsane_kontrol(fikir: Dict[str, Any], senaryo: Dict[str, Any],
+                    sahneler: List[Dict[str, Any]]) -> bool:
+    """Senaryoyu ayrica bir kez daha "bu bir efsane mi?" diye kontrol ettirir.
+
+    Her turlu sorunda False doner (eski davranis); videoyu hic engellemez.
+    """
+    metin = (
+        f"Konu: {fikir.get('konu', '')}\n"
+        f"Baslik: {senaryo.get('baslik', '')}\n"
+        "Anlatim:\n" + "\n".join(s["anlatim"] for s in sahneler)
+    )
+    try:
+        cevap = ai.sor(
+            EFSANE_KONTROL_SISTEM, metin, sicaklik=0.1, max_deneme=3,
+            mock_cevap={"efsane_mi": False, "sebep": "mock"},
+        )
+    except Exception as e:                          # noqa: BLE001
+        logger.uyari(f"Efsane kontrolu yapilamadi ({e}); efsane sayilmadi.")
+        return False
+
+    efsane = _evet_mi(cevap.get("efsane_mi"))
+    sebep = str(cevap.get("sebep", "")).strip()[:200]
+    if efsane:
+        logger.uyari(f"Efsane kontrolu: konu efsane olarak isaretlendi. Sebep: {sebep}")
+    else:
+        logger.bilgi("Efsane kontrolu: efsane degil.")
+    return efsane
+
+
 # ------------------------------------------------------------------ seri
 def _paragraf_ekle(aciklama: str, metin: str) -> str:
     """Metni aciklamanin ilk paragrafindan sonra (hashtaglerden once) ekler."""
@@ -668,6 +715,9 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
 
     # Efsane / rivayet konulari: aciklamaya not, anlatimda yoksa uyari cumlesi
     efsane = _evet_mi(fikir.get("efsane_mi")) or _evet_mi(senaryo.get("efsane_mi"))
+    if not efsane:
+        # Model kendisi isaretlemediyse ayri bir adimda bir kez daha sor
+        efsane = _efsane_kontrol(fikir, senaryo, temiz_sahneler)
     senaryo["efsane_mi"] = efsane
     if efsane:
         _efsane_isle(senaryo, temiz_sahneler)
