@@ -5,6 +5,7 @@ Kanal kimligine uygun, daha once kullanilmamis bir video fikri uretir.
 """
 import json
 import random
+import re
 from datetime import datetime
 from typing import Any, Dict, List
 
@@ -134,7 +135,85 @@ def gecmisten_sil(kayit: Dict[str, Any]) -> bool:
     return False
 
 
-def _gecmis_metni(adet: int = 30) -> str:
+# ------------------------------------------------------------------ tekrar kontrolu
+# Yeni konu, gecmisteki bir konuya bu orandan fazla benziyorsa yenisi istenir.
+# Oran: ortak kelime kokleri / kisa olan konunun kok sayisi (en az 2 ortak kok).
+BENZERLIK_ESIGI = 0.6
+_ASCII = str.maketrans("çğıöşüâîûÇĞİÖŞÜÂÎÛI", "cgiosuaiuCGIOSUAIUI")
+# Konunun ne oldugunu belirlemeyen dolgu kelimeler
+_DOLGU = set(
+    "neden nasil niye ne icin bir ve ile veya mi mu bu su olan olarak gibi "
+    "kadar daha cok en hic ki aslinda gercek gercekte sebebi her zaman "
+    "tarihteki tarihte ilk resmi icadi icat var vardir yok yoktur olur "
+    "amaci amac kullanim kullanimi koken kokeni hikaye hikayesi dogusu".split()
+)
+
+
+def _kokler(konu: str) -> set:
+    """Konunun anlamli kelime kokleri (Turkce ekler icin ilk 4 harf)."""
+    kelimeler = re.findall(r"[a-z0-9]+", konu.translate(_ASCII).lower())
+    return {k[:4] for k in kelimeler if len(k) > 2 and k not in _DOLGU}
+
+
+def en_benzer(konu: str, konular: List[str]) -> tuple:
+    """(benzerlik_orani, en_cok_benzeyen_eski_konu) dondurur."""
+    a = _kokler(konu)
+    en_iyi, eski = 0.0, ""
+    if not a:
+        return en_iyi, eski
+    for k in konular:
+        b = _kokler(str(k))
+        if not b:
+            continue
+        ortak = a & b
+        if len(ortak) < 2:
+            continue
+        oran = len(ortak) / min(len(a), len(b))
+        if oran > en_iyi:
+            en_iyi, eski = oran, k
+    return en_iyi, eski
+
+
+def _tekrarsa_degistir(fikir: Dict[str, Any], sistem: str, istek: str) -> Dict[str, Any]:
+    """Konu daha once islenmis bir konuya cok benziyorsa en fazla 2 kez yenisini ister.
+
+    Hicbiri farkli cikmazsa en az benzeyenle devam edilir; video engellenmez.
+    """
+    if config.MOCK:
+        return fikir
+    konular = [k.get("konu", "") for k in _gecmis_oku()]
+    oran, eski = en_benzer(str(fikir.get("konu", "")), konular)
+
+    for _ in range(2):
+        if oran < BENZERLIK_ESIGI:
+            return fikir
+        logger.uyari(
+            f"Konu daha once islenen bir konuya cok benziyor (%{oran * 100:.0f}): "
+            f"'{fikir.get('konu')}' ~ '{eski}'. Yenisi isteniyor..."
+        )
+        try:
+            yeni = ai.sor(
+                sistem,
+                istek + f"\n\nONEMLI: '{fikir.get('konu')}' konusu kanalda daha once "
+                        f"islendi ('{eski}'). Bu konuyu ve benzerlerini SECME; "
+                        "tamamen farkli bir konu bul.",
+                sicaklik=1.0, mock_cevap=MOCK_FIKIR,
+            )
+        except Exception as e:                      # noqa: BLE001
+            logger.uyari(f"Yeni fikir alinamadi ({e}); mevcut fikirle devam ediliyor.")
+            break
+        if not all(yeni.get(a) for a in ("konu", "ozet", "mesaj", "anahtar_kelimeler")):
+            continue
+        y_oran, y_eski = en_benzer(str(yeni["konu"]), konular)
+        if y_oran < oran:
+            fikir, oran, eski = yeni, y_oran, y_eski
+
+    if oran >= BENZERLIK_ESIGI:
+        logger.uyari("Yine benzer bir konu geldi; en az benzeyenle devam ediliyor.")
+    return fikir
+
+
+def _gecmis_metni(adet: int = 120) -> str:
     gecmis = _gecmis_oku()[-adet:]
     if not gecmis:
         return "(henuz kullanilmis konu yok)"
@@ -179,6 +258,9 @@ def fikir_uret(video_tipi: str) -> Dict[str, Any]:
     )
 
     fikir = ai.sor(sistem, istek, sicaklik=1.0, mock_cevap=MOCK_FIKIR)
+
+    # Daha once islenmis bir konuya cok benziyorsa yenisini iste
+    fikir = _tekrarsa_degistir(fikir, sistem, istek)
 
     # Zorunlu alan kontrolu
     for alan in ("konu", "ozet", "mesaj", "anahtar_kelimeler"):
