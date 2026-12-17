@@ -412,6 +412,86 @@ def _efsane_isle(senaryo: Dict[str, Any], sahneler: List[Dict[str, Any]]) -> Non
     logger.uyari("Efsane anlatimda belirtilmemisti; kapanisa uyari cumlesi eklendi.")
 
 
+# ------------------------------------------------------------------ dogruluk kontrolu
+DOGRULUK_SISTEM = """Sen titiz bir bilim ve genel kultur editoru, bilgi dogrulayicisisin.
+
+Sana bir YouTube Shorts senaryosu verilecek. GOREVIN: senaryodaki ACIK bilgi
+hatalarini bulmak. Ornekler: yanlis bilimsel aciklama, yanlis sayi, oran veya
+olcu, yanlis yil, bir icadin ya da sirketin yanlis kisiye atfedilmesi, uydurma
+olay, yanlis yer, birine yanlis atfedilmis soz.
+
+- Sadece EMIN oldugun, acik hatalari yaz.
+- Uslup, eksik detay, basitlestirme veya tartismali yorumlar hata DEGILDIR.
+- Emin degilsen hata yazma.
+
+Cevabini SADECE su JSON formatinda ver:
+{"hata_var": false, "hatalar": [{"yanlis": "senaryodaki yanlis ifade", "dogrusu": "dogru bilgi"}]}"""
+
+
+def _ham_metin(senaryo: Dict[str, Any]) -> str:
+    sahneler = senaryo.get("sahneler") if isinstance(senaryo, dict) else None
+    if not isinstance(sahneler, list):
+        return ""
+    return "\n".join(str(s.get("anlatim", "")) for s in sahneler if isinstance(s, dict))
+
+
+def _dogruluk_kontrolu(senaryo: Dict[str, Any], sistem: str, istek: str,
+                       fikir: Dict[str, Any]) -> tuple:
+    """Senaryoyu bilgi hatalarina karsi ayrica kontrol ettirir.
+
+    Acik hata bulunursa hatalar listelenerek senaryo bir kez yeniden yazdirilir.
+    (senaryo, istek) dondurur; istek duzeltme notunu icerir ki sonraki adimlar
+    (or. uzatma) ayni hatayi tekrar yazmasin. Her turlu sorunda eski senaryo
+    aynen kalir; video hic engellenmez.
+    """
+    if config.MOCK:
+        return senaryo, istek
+
+    metin = (
+        f"Konu: {fikir.get('konu', '')}\n"
+        f"Baslik: {senaryo.get('baslik', '')}\n"
+        f"Anlatim:\n{_ham_metin(senaryo)}"
+    )
+    try:
+        cevap = ai.sor(DOGRULUK_SISTEM, metin, sicaklik=0.1, max_deneme=3,
+                       mock_cevap={"hata_var": False, "hatalar": []})
+    except Exception as e:                          # noqa: BLE001
+        logger.uyari(f"Dogruluk kontrolu yapilamadi ({e}); senaryo oldugu gibi kaldi.")
+        return senaryo, istek
+
+    hatalar = [
+        h for h in (cevap.get("hatalar") or [])
+        if isinstance(h, dict) and str(h.get("yanlis", "")).strip()
+        and str(h.get("dogrusu", "")).strip()
+    ][:5]
+    if not _evet_mi(cevap.get("hata_var")) or not hatalar:
+        logger.bilgi("Dogruluk kontrolu: acik hata bulunmadi.")
+        return senaryo, istek
+
+    liste = "\n".join(
+        f"- YANLIS: {str(h['yanlis']).strip()[:200]}  ->  DOGRUSU: {str(h['dogrusu']).strip()[:200]}"
+        for h in hatalar
+    )
+    logger.uyari(f"Dogruluk kontrolu {len(hatalar)} hata buldu; senaryo duzeltiliyor:\n{liste}")
+    yeni_istek = (
+        istek + "\n\nONEMLI -- BILGI HATALARI: Onceki taslakta su hatalar vardi. "
+        "Bunlari DUZELTEREK yaz, yanlis bilgiyi hicbir sekilde tekrar etme. "
+        "Konunun kendisi yanlis bir bilgiye dayaniyorsa konuyu dogru bilgiye gore "
+        "uyarla:\n" + liste
+    )
+    try:
+        yeni = ai.sor(sistem, yeni_istek, sicaklik=0.7, mock_cevap=MOCK_SENARYO)
+    except Exception as e:                          # noqa: BLE001
+        logger.uyari(f"Duzeltilmis senaryo alinamadi ({e}); eski senaryo kullaniliyor.")
+        return senaryo, istek
+
+    if isinstance(yeni, dict) and yeni.get("baslik") and _ham_metin(yeni).strip():
+        logger.ok("Duzeltilmis senaryo alindi.")
+        return yeni, yeni_istek
+    logger.uyari("Duzeltilmis senaryo gecersiz geldi; eski senaryo kullaniliyor.")
+    return senaryo, istek
+
+
 # ------------------------------------------------------------------ efsane kontrolu
 EFSANE_KONTROL_SISTEM = """Sen titiz bir tarih ve bilim dogrulayicisisin.
 
@@ -628,6 +708,7 @@ def senaryo_uret(fikir: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     senaryo = ai.sor(sistem, istek, sicaklik=0.85, mock_cevap=MOCK_SENARYO)
+    senaryo, istek = _dogruluk_kontrolu(senaryo, sistem, istek, fikir)
     senaryo = _kisaysa_uzat(senaryo, sistem, istek, profil)
 
     # --- yapisal dogrulama
