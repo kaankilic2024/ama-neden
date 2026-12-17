@@ -441,16 +441,30 @@ def main() -> int:
     basarili, basarisiz = [], []
     for i, tip in enumerate(gorevler, 1):
         print(f"\n\033[1m### {i}/{len(gorevler)} ###\033[0m")
+        step1_fikir.son_kayit = None
+        yayinlandi = False
         try:
-            basarili.append(tek_video(
+            yol = tek_video(
                 tip,
                 atla_gorsel=args.senaryo_only,
                 yukle=args.yukle_otomatik,
-            ))
+            )
+            basarili.append(yol)
+            yayinlandi = not _yuklenmeyenler([yol], "senaryo.json")
         except Exception as e:                    # noqa: BLE001
             logger.hata(f"Proje basarisiz: {e}")
             traceback.print_exc()
             basarisiz.append((tip, str(e)))
+
+        # Otomatik yuklemede yayinlanamayan videonun konusu gecmisten cikar:
+        # konu "kullanilmis" sayilmaz, seri numarasi bosa gitmez.
+        if (args.yukle_otomatik and not args.senaryo_only and not yayinlandi
+                and step1_fikir.son_kayit):
+            if step1_fikir.gecmisten_sil(step1_fikir.son_kayit):
+                logger.bilgi(
+                    "Yayinlanamayan videonun konusu gecmisten cikarildi: "
+                    f"{step1_fikir.son_kayit.get('konu')}"
+                )
 
     logger.baslik("OZET")
     logger.ok(f"Basarili: {len(basarili)}")

@@ -114,6 +114,26 @@ def gunun_temasi() -> tuple:
     return config.TEMALAR.get(gun, config.TEMALAR[6])
 
 
+# Bu calistirmada en son gecmise yazilan kayit (yayinlanmazsa geri alinir)
+son_kayit: Dict[str, Any] | None = None
+
+
+def gecmisten_sil(kayit: Dict[str, Any]) -> bool:
+    """Verilen kaydi gecmisten cikarir (yayinlanamayan video icin).
+
+    Boylece konu "kullanilmis" sayilmaz ve seri numarasi bosa gitmez.
+    """
+    gecmis = _gecmis_oku()
+    for i in range(len(gecmis) - 1, -1, -1):
+        if gecmis[i] == kayit:
+            del gecmis[i]
+            config.FIKIR_GECMISI.write_text(
+                json.dumps(gecmis, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            return True
+    return False
+
+
 def _gecmis_metni(adet: int = 30) -> str:
     gecmis = _gecmis_oku()[-adet:]
     if not gecmis:
@@ -179,6 +199,8 @@ def fikir_uret(video_tipi: str) -> Dict[str, Any]:
         logger.bilgi(f"Seri bolumu: {fikir['seri']} #{fikir['seri_no']}")
 
     _gecmis_yaz(kayit)
+    global son_kayit
+    son_kayit = kayit
 
     logger.ok(f"Fikir hazir: {fikir['konu']}")
     return fikir
