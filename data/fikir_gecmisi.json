@@ -1,20 +1,5 @@
 [
   {
-    "konu": "Korktuğumuzda veya heyecanlandığımızda neden tuvaletimiz gelir?",
-    "tarih": "2026-09-26T14:55:09",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Kot pantolonlardaki o minik cebe neden perçin çakılır?",
-    "tarih": "2026-09-27T15:30:40",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Uçak pencereleri neden köşeli değil de her zaman ovaldir?",
-    "tarih": "2026-09-27T15:32:54",
-    "tip": "shorts"
-  },
-  {
     "konu": "Uzayda neden aslında hiçbir şey patladığında ses çıkarmaz?",
     "tarih": "2026-09-28T18:22:24",
     "tip": "shorts"
@@ -999,6 +984,23 @@
   {
     "konu": "Arka plan uygulamalarını kapatmak neden şarjı daha hızlı bitirir?",
     "tarih": "2026-12-17T13:42:23",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Türk kahvesinin yanında neden her zaman su verilir?",
+    "tarih": "2026-12-18T11:26:37",
+    "tip": "shorts",
+    "seri": "Bizde Neden?",
+    "seri_no": 2
+  },
+  {
+    "konu": "Kartpostal Çılgınlığı Neden Bir Anda Yok Oldu?",
+    "tarih": "2026-12-18T11:35:26",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Dünyanın En Büyük Fotoğraf Şirketi Minolta Neden Çöktü?",
+    "tarih": "2026-12-18T11:44:15",
     "tip": "shorts"
   }
 ]
