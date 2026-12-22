@@ -360,7 +360,7 @@ ACIKLAMA_SONU = ""
 # Test 22.12.2026 basarili. False yapilirsa gunluk akis Instagram'a dokunmaz.
 INSTAGRAM_ACIK = True
 BUFFER_API_KEY = os.getenv("BUFFER_API_KEY", "").strip()
-INSTAGRAM_HESABI = ""                # Buffer'da birden fazla Instagram varsa kullanici adi
+INSTAGRAM_HESABI = "ama.neden00"     # Buffer'da birden fazla Instagram olabilir; bot sadece buna yukler
 INSTAGRAM_SAAT_ARALIGI = 3           # ilk video hemen, digerleri 3'er saat arayla
 INSTAGRAM_YZ_ETIKETI = True          # ses ve metin yapay zeka: Instagram'da belirtilir
 
