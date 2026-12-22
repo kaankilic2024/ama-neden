@@ -357,8 +357,8 @@ ALTYAZI_YUKLE = True
 ACIKLAMA_SONU = ""
 
 # ---------------------------------------------------------------- INSTAGRAM (Buffer)
-# Test basarili olunca True yapilir; False iken gunluk akis Instagram'a dokunmaz.
-INSTAGRAM_ACIK = False
+# Test 22.12.2026 basarili. False yapilirsa gunluk akis Instagram'a dokunmaz.
+INSTAGRAM_ACIK = True
 BUFFER_API_KEY = os.getenv("BUFFER_API_KEY", "").strip()
 INSTAGRAM_HESABI = ""                # Buffer'da birden fazla Instagram varsa kullanici adi
 INSTAGRAM_SAAT_ARALIGI = 3           # ilk video hemen, digerleri 3'er saat arayla
