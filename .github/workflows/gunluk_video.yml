@@ -80,6 +80,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
           PEXELS_ANAHTARI: ${{ secrets.PEXELS_ANAHTARI }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           GORSEL_KAYNAGI: ${{ vars.GORSEL_KAYNAGI || 'pexels' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.6-flash' }}
           SES_TONU: ${{ vars.SES_TONU || 'sohbet' }}

@@ -20,7 +20,7 @@ from pathlib import Path
 import config
 from utils import logger
 from steps import (step1_fikir, step2_senaryo, step3_gorsel,
-                   step4_ses, step5_montaj, step6_yukle)
+                   step4_ses, step5_montaj, step6_yukle, step7_instagram)
 
 
 def _klasor_adi(baslik: str, video_tipi: str) -> str:
@@ -145,6 +145,20 @@ def tek_video(video_tipi: str, atla_gorsel: bool = False,
         (proje_dir / "senaryo.json").write_text(
             json.dumps(senaryo, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+
+    # --- ADIM 7 (sorun cikarsa YouTube yuklemesini ve akisi etkilemez)
+    if (config.INSTAGRAM_ACIK and video_tipi == "shorts"
+            and senaryo.get("youtube_id")):
+        logger.adim("ADIM 7  Instagram'a gonderiliyor")
+        try:
+            step7_instagram.yukle(proje_dir, senaryo)
+        except Exception as e:                        # noqa: BLE001
+            logger.hata(f"Instagram'a gonderilemedi: {e}")
+            _actions_uyarisi("Instagram'a gonderilemedi", str(e))
+        finally:
+            (proje_dir / "senaryo.json").write_text(
+                json.dumps(senaryo, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
 
     return proje_dir
 
