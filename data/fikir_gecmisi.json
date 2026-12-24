@@ -1,20 +1,5 @@
 [
   {
-    "konu": "Kodak dijital kamerayı icat etmesine rağmen neden battı?",
-    "tarih": "2026-10-02T16:28:24",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Blockbuster Netflix'i satın alma fırsatını neden reddetti ve battı?",
-    "tarih": "2026-10-02T16:30:34",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Sega konsol pazarından neden aslında birdenbire çekilmedi?",
-    "tarih": "2026-10-02T16:30:57",
-    "tip": "shorts"
-  },
-  {
     "konu": "Soğuk havada neden aslında üşüttüğümüz için hasta olmayız?",
     "tarih": "2026-10-03T15:02:18",
     "tip": "shorts"
@@ -1005,6 +990,23 @@
   {
     "konu": "Nehirler neden asla dümdüz akmaz da kıvrılır?",
     "tarih": "2026-12-23T11:41:17",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Türkiye'de evlerin kapısına neden kurşun dökülür?",
+    "tarih": "2026-12-24T11:24:05",
+    "tip": "shorts",
+    "seri": "Bizde Neden?",
+    "seri_no": 5
+  },
+  {
+    "konu": "Arabaların arka camında neden ince kırmızı çizgiler bulunur?",
+    "tarih": "2026-12-24T11:31:31",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Radyoların Ses Düğmesini Çevirince Neden 'Cızzz' Sesi Gelir?",
+    "tarih": "2026-12-24T11:39:55",
     "tip": "shorts"
   }
 ]
