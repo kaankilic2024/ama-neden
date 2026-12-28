@@ -1,20 +1,5 @@
 [
   {
-    "konu": "Kutup ayılarının derisi neden aslında beyaz değil siyah renktedir?",
-    "tarih": "2026-10-06T17:02:14",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Somon balıkları neden doğdukları nehre geri dönmek için akıntıya karşı yüzer?",
-    "tarih": "2026-10-06T17:18:01",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Dünya haritaları neden ülkelerin gerçek boyutlarını her zaman yanlış gösterir?",
-    "tarih": "2026-10-07T17:39:15",
-    "tip": "shorts"
-  },
-  {
     "konu": "Klavye tuşları neden alfabetik sıra yerine QWERTY dizilimindedir?",
     "tarih": "2026-10-08T17:42:00",
     "tip": "shorts"
@@ -1013,6 +998,23 @@
   {
     "konu": "Boğalar Kırmızı Renge mi Sinirlenir?",
     "tarih": "2026-12-27T11:46:00",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Türkiye'de misafire neden ilk olarak kolonya ikram edilir?",
+    "tarih": "2026-12-28T11:24:11",
+    "tip": "shorts",
+    "seri": "Bizde Neden?",
+    "seri_no": 9
+  },
+  {
+    "konu": "Dünya Güneş'e En Yakın Halindeyken Neden Kış Yaşarız?",
+    "tarih": "2026-12-28T11:34:23",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Ay'da neden hiç rüzgar olmamasına rağmen ayak izleri silinmez?",
+    "tarih": "2026-12-28T11:44:40",
     "tip": "shorts"
   }
 ]
