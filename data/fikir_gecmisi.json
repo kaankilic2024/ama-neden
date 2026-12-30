@@ -1,20 +1,5 @@
 [
   {
-    "konu": "Mikrodalga fırınlar yiyecekleri ısınırken porselen tabağı neden ısıtmaz?",
-    "tarih": "2026-10-08T17:45:20",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Şarjı biten piller neden buzdolabına konulduğunda tekrar çalışmaz?",
-    "tarih": "2026-10-08T17:46:43",
-    "tip": "shorts"
-  },
-  {
-    "konu": "Blackberry akıllı telefon pazarından neden bir anda silindi?",
-    "tarih": "2026-10-09T17:17:00",
-    "tip": "shorts"
-  },
-  {
     "konu": "Yahoo zamanında Google ve Facebook'u neden satın almadı?",
     "tarih": "2026-10-09T17:17:23",
     "tip": "shorts"
@@ -1018,5 +1003,22 @@
     "tip": "shorts",
     "seri": "Bizde Neden?",
     "seri_no": 10
+  },
+  {
+    "konu": "Karpuz Seçerken Neden Elle Vurarak Ses Dinlenir?",
+    "tarih": "2026-12-30T11:25:50",
+    "tip": "shorts",
+    "seri": "Bizde Neden?",
+    "seri_no": 11
+  },
+  {
+    "konu": "İzlanda'da Neden Hiç Demiryolu ve Tren Hattı Yoktur?",
+    "tarih": "2026-12-30T11:36:48",
+    "tip": "shorts"
+  },
+  {
+    "konu": "Hollanda'da Neden Hiç Dağ Yoktur ve Arazi Dümdüzdür?",
+    "tarih": "2026-12-30T11:47:14",
+    "tip": "shorts"
   }
 ]
